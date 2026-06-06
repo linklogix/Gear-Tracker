@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gear Tracker">
+<meta name="theme-color" content="#0b0f1a">
+<title>Safety Gear Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --surface2: #0f172a;
+    --border: #1e293b;
+    --border2: #334155;
+    --text: #e2e8f0;
+    --muted: #475569;
+    --dim: #334155;
+    --amber: #f59e0b;
+    --amber-light: #fbbf24;
+    --amber-dim: #f59e0b20;
+    --green: #22c55e;
+    --green-dim: #052e16;
+    --red: #ef4444;
+    --red-dim: #1a0800;
+    --blue: #38bdf8;
+    --font: 'DM Mono', 'Fira Code', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; padding-bottom: 40px; }
+  button { font-family: var(--font); cursor: pointer; }
+  input { font-family: var(--font); }
+
+  /* HEADER */
+  #header {
+    background: linear-gradient(180deg, #111827 0%, #0b0f1a 100%);
+    border-bottom: 2px solid #f59e0b40;
+    padding: 18px 16px 14px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .header-badge { font-size: 11px; color: var(--amber); letter-spacing: 0.15em; margin-bottom: 2px; }
+  .header-title { font-size: 18px; font-weight: 700; color: var(--amber-light); }
+  .header-date { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .header-crew { text-align: right; }
+  .header-crew-label { font-size: 11px; color: var(--muted); }
+  .header-crew-count { font-size: 22px; font-weight: 700; }
+  #save-status { font-size: 9px; margin-top: 2px; min-height: 12px; }
+
+  /* NAV */
+  .nav { display: flex; gap: 8px; margin-top: 14px; }
+  .nav-btn {
+    flex: 1; padding: 9px 4px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.05em; transition: all 0.15s;
+  }
+  .nav-btn.active { border-color: var(--amber); background: var(--amber-dim); color: var(--amber); }
+
+  /* STATS BAR */
+  .stats-bar { display: flex; gap: 12px; margin-top: 12px; }
+  .stat-box { flex: 1; background: var(--surface); border-radius: 6px; padding: 6px 10px; text-align: center; }
+  .stat-val { font-size: 16px; font-weight: 700; }
+  .stat-label { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; }
+
+  /* MAIN */
+  #main { max-width: 720px; margin: 0 auto; padding: 20px 16px; }
+
+  /* ADD ROW */
+  .add-row { display: flex; gap: 8px; margin-bottom: 20px; }
+  .add-input {
+    flex: 1; padding: 12px 14px; border-radius: 6px;
+    border: 1px solid var(--border2); background: var(--surface);
+    color: var(--text); font-size: 14px; outline: none;
+  }
+  .add-btn {
+    padding: 12px 20px; border-radius: 6px; border: none;
+    background: var(--amber); color: #000; font-weight: 700; font-size: 14px;
+  }
+
+  /* RESET CARD */
+  .reset-card {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;
+  }
+  .reset-card-label { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .btn-reset {
+    padding: 8px 16px; border-radius: 6px; border: 1px solid #ef444440;
+    background: #ef444410; color: var(--red); font-size: 12px; font-weight: 700;
+  }
+  .confirm-row { display: flex; gap: 8px; align-items: center; }
+  .confirm-text { font-size: 12px; color: var(--red); }
+  .btn-yes { padding: 7px 14px; border-radius: 5px; border: none; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; }
+  .btn-cancel { padding: 7px 14px; border-radius: 5px; border: 1px solid var(--border2); background: transparent; color: var(--muted); font-size: 12px; }
+
+  /* ROSTER LIST */
+  .roster-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 8px;
+  }
+  .roster-item-left { display: flex; align-items: center; gap: 12px; }
+  .roster-num {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--muted); flex-shrink: 0;
+  }
+  .roster-name { font-size: 14px; }
+  .btn-remove { background: transparent; border: 1px solid var(--border2); color: var(--red); font-size: 11px; padding: 4px 10px; border-radius: 4px; }
+
+  /* MANAGE TABLE */
+  .col-headers {
+    display: grid; grid-template-columns: 1fr 76px 76px 76px 96px;
+    gap: 6px; padding: 0 12px; margin-bottom: 4px;
+  }
+  .col-header { font-size: 10px; color: var(--muted); text-align: center; }
+  .col-header:first-child { text-align: left; }
+
+  .person-row {
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+    display: grid; grid-template-columns: 1fr 76px 76px 76px 96px;
+    gap: 6px; align-items: center;
+  }
+  .person-name { font-size: 13px; font-weight: 600; }
+  .person-clear { font-size: 10px; color: var(--green); margin-left: 6px; }
+
+  .gear-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .btn-out, .btn-back {
+    width: 48px; padding: 5px 0; border-radius: 4px;
+    font-size: 10px; font-weight: 700;
+  }
+  .btn-out { border: 1px solid var(--border2); background: transparent; color: var(--muted); }
+  .btn-out.active { border-color: var(--amber); background: var(--amber-dim); color: var(--amber); }
+  .btn-back { border: 1px solid var(--border); background: transparent; color: var(--border); }
+  .btn-back.available { border-color: var(--border2); color: var(--muted); }
+  .btn-back.active { border-color: var(--green); background: #22c55e20; color: var(--green); }
+
+  .actions-cell { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+  .btn-all-out, .btn-all-back {
+    width: 100%; padding: 5px 0; font-size: 9px; border-radius: 4px; font-weight: 700;
+  }
+  .btn-all-out { border: 1px solid #f59e0b50; background: #f59e0b10; color: var(--amber); }
+  .btn-all-back { border: 1px solid #22c55e50; background: #22c55e10; color: var(--green); }
+
+  /* REPORT */
+  .report-header {
+    background: var(--surface); border: 1px solid #f59e0b40;
+    border-radius: 10px; padding: 18px 20px; margin-bottom: 20px;
+  }
+  .report-title { font-size: 11px; color: var(--amber); letter-spacing: 0.15em; }
+  .report-time { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .report-stats { display: flex; gap: 16px; margin-top: 14px; }
+  .report-stat { text-align: center; }
+  .report-stat-val { font-size: 20px; font-weight: 700; }
+  .report-stat-label { font-size: 9px; color: var(--muted); letter-spacing: 0.08em; }
+
+  .section-heading {
+    font-size: 11px; letter-spacing: 0.12em; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .unreturned-card {
+    background: var(--red-dim); border: 1px solid #ef444430;
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 8px;
+  }
+  .unreturned-name { font-size: 14px; font-weight: 700; color: #fca5a5; margin-bottom: 6px; }
+  .gear-tag {
+    display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px;
+    background: #ef444420; border: 1px solid #ef444450; color: var(--red); margin: 2px;
+  }
+
+  .returned-card {
+    background: var(--green-dim); border: 1px solid #22c55e30;
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .returned-name { font-size: 13px; color: #86efac; }
+
+  .not-issued-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 16px; margin-bottom: 4px;
+  }
+  .not-issued-name { font-size: 13px; color: var(--muted); }
+
+  .all-clear {
+    text-align: center; padding: 20px; background: var(--green-dim);
+    border-radius: 10px; border: 1px solid #22c55e50;
+    color: var(--green); font-size: 15px; font-weight: 700;
+  }
+
+  /* SHARED BUTTONS */
+  .btn-primary {
+    width: 100%; padding: 14px; border-radius: 8px; border: none;
+    background: var(--amber); color: #000; font-weight: 700; font-size: 14px; margin-top: 20px;
+  }
+  .btn-report {
+    width: 100%; padding: 14px; border-radius: 8px; margin-top: 20px;
+    border: 1px solid var(--amber); background: var(--amber-dim); color: var(--amber);
+    font-weight: 700; font-size: 14px;
+  }
+  .btn-back-nav {
+    width: 100%; padding: 13px; border-radius: 8px; margin-top: 16px;
+    border: 1px solid var(--border2); background: transparent; color: var(--muted);
+    font-weight: 700; font-size: 13px;
+  }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--dim); font-size: 13px; line-height: 2; }
+
+  /* INSTALL BANNER */
+  #install-banner {
+    background: #1e1b00; border: 1px solid #f59e0b60;
+    border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;
+    display: none;
+  }
+  .install-title { font-size: 12px; color: var(--amber); font-weight: 700; margin-bottom: 4px; }
+  .install-text { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .install-steps { font-size: 11px; color: #94a3b8; margin-top: 6px; line-height: 1.8; }
+  #dismiss-banner { float: right; background: transparent; border: none; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div style="max-width:720px;margin:0 auto">
+    <div class="header-top">
+      <div>
+        <div class="header-badge">⚠ SAFETY GEAR TRACKER</div>
+        <div class="header-title">Daily Checkout Log</div>
+        <div class="header-date" id="today-date"></div>
+      </div>
+      <div class="header-crew">
+        <div class="header-crew-label">CREW</div>
+        <div class="header-crew-count" id="crew-count">0</div>
+        <div id="save-status"></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn active" onclick="switchView('roster')" id="nav-roster">👥 ROSTER</button>
+      <button class="nav-btn" onclick="switchView('manage')" id="nav-manage">✅ CHECK IN/OUT</button>
+      <button class="nav-btn" onclick="switchView('report')" id="nav-report">📋 REPORT</button>
+    </div>
+    <div class="stats-bar" id="stats-bar" style="display:none">
+      <div class="stat-box" style="border:1px solid #ef444430">
+        <div class="stat-val" style="color:#ef4444" id="stat-out">0</div>
+        <div class="stat-label">OUT</div>
+      </div>
+      <div class="stat-box" style="border:1px solid #22c55e30">
+        <div class="stat-val" style="color:#22c55e" id="stat-returned">0</div>
+        <div class="stat-label">RETURNED</div>
+      </div>
+      <div class="stat-box" style="border:1px solid #38bdf830">
+        <div class="stat-val" style="color:#38bdf8" id="stat-crew">0</div>
+        <div class="stat-label">CREW</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner">
+    <button id="dismiss-banner" onclick="dismissBanner()">✕</button>
+    <div class="install-title">📱 Install as App</div>
+    <div class="install-text">Add to your home screen so data persists when you close it.</div>
+    <div class="install-steps">
+      On iPad: tap the <strong style="color:#e2e8f0">Share ⬆</strong> button in Safari →<br>
+      tap <strong style="color:#e2e8f0">"Add to Home Screen"</strong> → tap <strong style="color:#e2e8f0">Add</strong>
+    </div>
+  </div>
+
+  <!-- ROSTER VIEW -->
+  <div id="view-roster">
+    <div style="margin-bottom:4px">
+      <div style="font-size:12px;color:#64748b;margin-bottom:10px">ADD CREW MEMBER</div>
+      <div class="add-row">
+        <input class="add-input" id="name-input" type="text" placeholder="Enter full name..." autocomplete="off"
+          onkeydown="if(event.key==='Enter')addPerson()">
+        <button class="add-btn" onclick="addPerson()">+ ADD</button>
+      </div>
+    </div>
+
+    <div class="reset-card">
+      <div class="reset-card-label">🔄 NEW DAY — Roster persists. Reset clears only today's checkouts.</div>
+      <div id="reset-normal">
+        <button class="btn-reset" onclick="showResetConfirm()">RESET TODAY'S CHECKOUT</button>
+      </div>
+      <div id="reset-confirm" style="display:none" class="confirm-row">
+        <span class="confirm-text">Clear all checkouts for today?</span>
+        <button class="btn-yes" onclick="resetDay()">YES, RESET</button>
+        <button class="btn-cancel" onclick="hideResetConfirm()">CANCEL</button>
+      </div>
+    </div>
+
+    <div id="roster-list"></div>
+    <button class="btn-primary" onclick="switchView('manage')" id="go-manage-btn" style="display:none">GO TO CHECK IN/OUT →</button>
+  </div>
+
+  <!-- MANAGE VIEW -->
+  <div id="view-manage" style="display:none">
+    <div class="col-headers">
+      <div class="col-header" style="text-align:left">NAME</div>
+      <div class="col-header">🔗 LANYARD</div>
+      <div class="col-header">🦺 VEST</div>
+      <div class="col-header">📻 RADIO</div>
+      <div class="col-header">ACTIONS</div>
+    </div>
+    <div id="manage-list"></div>
+    <button class="btn-report" onclick="switchView('report')" id="report-btn" style="display:none">📋 GENERATE END-OF-DAY REPORT</button>
+  </div>
+
+  <!-- REPORT VIEW -->
+  <div id="view-report" style="display:none">
+    <div class="report-header">
+      <div class="report-title">END-OF-DAY REPORT</div>
+      <div class="report-time" id="report-time"></div>
+      <div class="report-stats">
+        <div class="report-stat">
+          <div class="report-stat-val" style="color:#38bdf8" id="rstat-crew">0</div>
+          <div class="report-stat-label">CREW</div>
+        </div>
+        <div class="report-stat">
+          <div class="report-stat-val" style="color:#ef4444" id="rstat-out">0</div>
+          <div class="report-stat-label">ITEMS OUT</div>
+        </div>
+        <div class="report-stat">
+          <div class="report-stat-val" style="color:#22c55e" id="rstat-returned">0</div>
+          <div class="report-stat-label">RETURNED</div>
+        </div>
+      </div>
+    </div>
+    <div id="report-unreturned"></div>
+    <div id="report-returned"></div>
+    <div id="report-notissued"></div>
+    <div id="report-allclear"></div>
+    <button class="btn-back-nav" onclick="switchView('manage')">← BACK TO CHECK IN/OUT</button>
+  </div>
+
+</div>
+
+<script>
+const GEAR = ['LANYARD', 'VEST', 'RADIO'];
+const ICONS = { LANYARD: '🔗', VEST: '🦺', RADIO: '📻' };
+
+// ── STATE ──
+let roster = [];   // string[]
+let checkout = {}; // { name: { checkedOut: {L,V,R}, returned: {L,V,R} } }
+let currentView = 'roster';
+
+function todayKey() {
+  return 'gear:day:' + new Date().toISOString().slice(0, 10);
+}
+
+// ── STORAGE ──
+function saveRoster() {
+  try { localStorage.setItem('gear:roster', JSON.stringify(roster)); } catch(e){}
+}
+function saveCheckout() {
+  try {
+    localStorage.setItem(todayKey(), JSON.stringify(checkout));
+    showSaveStatus();
+  } catch(e){}
+}
+function load() {
+  try {
+    const r = localStorage.getItem('gear:roster');
+    if (r) roster = JSON.parse(r);
+    const d = localStorage.getItem(todayKey());
+    if (d) checkout = JSON.parse(d);
+  } catch(e) {}
+}
+
+let saveTimer;
+function showSaveStatus() {
+  const el = document.getElementById('save-status');
+  el.textContent = '● saving...';
+  el.style.color = '#f59e0b';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    el.textContent = '✓ saved';
+    el.style.color = '#22c55e';
+    setTimeout(() => { el.textContent = ''; }, 1500);
+  }, 300);
+}
+
+// ── PERSON HELPERS ──
+function getPerson(name) {
+  return {
+    name,
+    checkedOut: checkout[name]?.checkedOut || { LANYARD:false, VEST:false, RADIO:false },
+    returned:   checkout[name]?.returned   || { LANYARD:false, VEST:false, RADIO:false },
+  };
+}
+function updatePerson(name, update) {
+  checkout[name] = { ...checkout[name], ...update };
+  saveCheckout();
+  render();
+}
+
+// ── ACTIONS ──
+function addPerson() {
+  const input = document.getElementById('name-input');
+  const trimmed = input.value.trim();
+  if (!trimmed) return;
+  if (roster.find(n => n.toLowerCase() === trimmed.toLowerCase())) { input.value=''; return; }
+  roster.push(trimmed);
+  saveRoster();
+  input.value = '';
+  render();
+}
+
+function removePerson(name) {
+  roster = roster.filter(n => n !== name);
+  delete checkout[name];
+  saveRoster();
+  saveCheckout();
+  render();
+}
+
+function toggleCheckout(name, gear) {
+  const p = getPerson(name);
+  const nowOut = !p.checkedOut[gear];
+  updatePerson(name, {
+    checkedOut: { ...p.checkedOut, [gear]: nowOut },
+    returned:   { ...p.returned,   [gear]: nowOut ? false : p.returned[gear] },
+  });
+}
+
+function toggleReturn(name, gear) {
+  const p = getPerson(name);
+  if (!p.checkedOut[gear]) return;
+  updatePerson(name, { returned: { ...p.returned, [gear]: !p.returned[gear] } });
+}
+
+function checkoutAll(name) {
+  updatePerson(name, {
+    checkedOut: { LANYARD:true, VEST:true, RADIO:true },
+    returned:   { LANYARD:false, VEST:false, RADIO:false },
+  });
+}
+
+function returnAll(name) {
+  const p = getPerson(name);
+  const ret = {};
+  GEAR.forEach(g => ret[g] = p.checkedOut[g] ? true : false);
+  updatePerson(name, { returned: ret });
+}
+
+function resetDay() {
+  checkout = {};
+  saveCheckout();
+  hideResetConfirm();
+  render();
+}
+
+function showResetConfirm() {
+  document.getElementById('reset-normal').style.display = 'none';
+  document.getElementById('reset-confirm').style.display = 'flex';
+}
+function hideResetConfirm() {
+  document.getElementById('reset-normal').style.display = 'block';
+  document.getElementById('reset-confirm').style.display = 'none';
+}
+
+// ── VIEW SWITCHING ──
+function switchView(v) {
+  currentView = v;
+  ['roster','manage','report'].forEach(name => {
+    document.getElementById('view-' + name).style.display = name === v ? 'block' : 'none';
+    document.getElementById('nav-' + name).classList.toggle('active', name === v);
+  });
+  if (v === 'report') {
+    document.getElementById('report-time').textContent = 'Generated: ' + new Date().toLocaleString();
+  }
+  render();
+}
+
+// ── RENDER ──
+function render() {
+  const people = roster.map(getPerson);
+
+  // Header counts
+  document.getElementById('crew-count').textContent = roster.length;
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+
+  // Stats
+  const totalOut = people.reduce((a, p) => a + GEAR.filter(g => p.checkedOut[g] && !p.returned[g]).length, 0);
+  const totalRet = people.reduce((a, p) => a + GEAR.filter(g => p.checkedOut[g] && p.returned[g]).length, 0);
+  document.getElementById('stats-bar').style.display = roster.length > 0 ? 'flex' : 'none';
+  document.getElementById('stat-out').textContent = totalOut;
+  document.getElementById('stat-returned').textContent = totalRet;
+  document.getElementById('stat-crew').textContent = roster.length;
+
+  if (currentView === 'roster') renderRoster(people);
+  if (currentView === 'manage') renderManage(people);
+  if (currentView === 'report') renderReport(people, totalOut, totalRet);
+}
+
+function renderRoster(people) {
+  const list = document.getElementById('roster-list');
+  if (roster.length === 0) {
+    list.innerHTML = '<div class="empty-state">No crew added yet.<br>Enter names above to build your roster.<br><span style="font-size:11px;color:#1e293b">Roster saves automatically between sessions.</span></div>';
+    document.getElementById('go-manage-btn').style.display = 'none';
+    return;
+  }
+  list.innerHTML = roster.map((name, i) => `
+    <div class="roster-item">
+      <div class="roster-item-left">
+        <span class="roster-num">${i+1}</span>
+        <span class="roster-name">${escHtml(name)}</span>
+      </div>
+      <button class="btn-remove" onclick="removePerson('${escJs(name)}')">REMOVE</button>
+    </div>
+  `).join('');
+  document.getElementById('go-manage-btn').style.display = 'block';
+}
+
+function renderManage(people) {
+  const list = document.getElementById('manage-list');
+  if (roster.length === 0) {
+    list.innerHTML = '<div class="empty-state">Add crew members in the Roster tab first.</div>';
+    document.getElementById('report-btn').style.display = 'none';
+    return;
+  }
+  list.innerHTML = people.map(p => {
+    const hasAny = GEAR.some(g => p.checkedOut[g]);
+    const allRet = GEAR.every(g => !p.checkedOut[g] || p.returned[g]);
+    const bg = !hasAny ? '#111827' : allRet ? '#052e16' : '#1a0a00';
+    const border = !hasAny ? '#1e293b' : allRet ? '#16a34a40' : '#f59e0b40';
+
+    const gearCols = GEAR.map(g => {
+      const out = p.checkedOut[g], ret = p.returned[g];
+      return `
+        <div class="gear-cell">
+          <button class="btn-out ${out?'active':''}" onclick="toggleCheckout('${escJs(p.name)}','${g}')">${out?'OUT':'—'}</button>
+          <button class="btn-back ${ret?'active':out?'available':''}" onclick="toggleReturn('${escJs(p.name)}','${g}')">${ret?'BACK':'—'}</button>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="person-row" style="background:${bg};border:1px solid ${border}">
+        <div class="person-name">${escHtml(p.name)}${allRet&&hasAny?'<span class="person-clear">✓</span>':''}</div>
+        ${gearCols}
+        <div class="actions-cell">
+          <button class="btn-all-out" onclick="checkoutAll('${escJs(p.name)}')">ALL OUT</button>
+          <button class="btn-all-back" onclick="returnAll('${escJs(p.name)}')">ALL BACK</button>
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('report-btn').style.display = 'block';
+}
+
+function renderReport(people, totalOut, totalRet) {
+  const unreturned  = people.filter(p => GEAR.some(g => p.checkedOut[g] && !p.returned[g]));
+  const fullRet     = people.filter(p => GEAR.some(g => p.checkedOut[g]) && GEAR.every(g => !p.checkedOut[g] || p.returned[g]));
+  const notIssued   = people.filter(p => GEAR.every(g => !p.checkedOut[g]));
+
+  document.getElementById('rstat-crew').textContent = roster.length;
+  document.getElementById('rstat-out').textContent  = totalOut;
+  document.getElementById('rstat-returned').textContent = totalRet;
+
+  // Unreturned
+  document.getElementById('report-unreturned').innerHTML = unreturned.length ? `
+    <div style="margin-bottom:16px">
+      <div class="section-heading" style="color:#ef4444">
+        <span class="dot" style="background:#ef4444"></span>
+        NOT RETURNED (${unreturned.length} ${unreturned.length===1?'person':'people'})
+      </div>
+      ${unreturned.map(p => `
+        <div class="unreturned-card">
+          <div class="unreturned-name">${escHtml(p.name)}</div>
+          <div>${GEAR.filter(g=>p.checkedOut[g]&&!p.returned[g]).map(g=>`<span class="gear-tag">${ICONS[g]} ${g}</span>`).join('')}</div>
+        </div>`).join('')}
+    </div>` : '';
+
+  // Returned
+  document.getElementById('report-returned').innerHTML = fullRet.length ? `
+    <div style="margin-bottom:16px">
+      <div class="section-heading" style="color:#22c55e">
+        <span class="dot" style="background:#22c55e"></span>
+        ALL RETURNED (${fullRet.length} ${fullRet.length===1?'person':'people'})
+      </div>
+      ${fullRet.map(p => `
+        <div class="returned-card">
+          <span class="returned-name">${escHtml(p.name)}</span>
+          <span style="color:#22c55e;font-size:11px">${GEAR.filter(g=>p.checkedOut[g]).map(g=>ICONS[g]).join('')} ✓</span>
+        </div>`).join('')}
+    </div>` : '';
+
+  // Not issued
+  document.getElementById('report-notissued').innerHTML = notIssued.length ? `
+    <div style="margin-bottom:16px">
+      <div class="section-heading" style="color:#475569">NO GEAR ISSUED (${notIssued.length} people)</div>
+      ${notIssued.map(p=>`<div class="not-issued-card"><span class="not-issued-name">${escHtml(p.name)}</span></div>`).join('')}
+    </div>` : '';
+
+  // All clear
+  document.getElementById('report-allclear').innerHTML =
+    unreturned.length===0 && fullRet.length>0
+      ? '<div class="all-clear">✅ ALL GEAR ACCOUNTED FOR</div>' : '';
+}
+
+// ── UTILS ──
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJs(s)   { return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+// ── INSTALL BANNER ──
+function dismissBanner() {
+  document.getElementById('install-banner').style.display = 'none';
+  localStorage.setItem('gear:banner-dismissed', '1');
+}
+function checkInstallBanner() {
+  const dismissed = localStorage.getItem('gear:banner-dismissed');
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if (!dismissed && !isStandalone) {
+    document.getElementById('install-banner').style.display = 'block';
+  }
+}
+
+// ── INIT ──
+load();
+checkInstallBanner();
+render();
+
+// Allow Enter key on name input
+document.getElementById('name-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); addPerson(); }
+});
+</script>
+
+</body>
+</html>
